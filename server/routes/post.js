@@ -13,11 +13,18 @@ module.exports = function createPostRouter(Post = defaultPost) {
       res.json({posts:rows.slice(0,20),hasMore:rows.length>20});
     } catch(e){next(e);}
   });
+  router.get('/photo/:id',async(req,res,next)=>{
+    try {
+      const data = await Post.getPhoto(req.params.id);
+      res.set('Cache-Control','private, no-store');
+      res.type('jpeg').send(data);
+    } catch(e){next(e);}
+  });
   router.post('/addPost',async(req,res,next)=>{
-    try { res.status(201).json(await Post.addPost(req.userId,req.body.content)); }catch(e){next(e);}
+    try { res.status(201).json(await Post.addPost(req.userId,req.body.content,req.body.image,req.body.imageAlt)); }catch(e){next(e);}
   });
   router.put('/edit',async(req,res,next)=>{
-    try { await Post.editPost(req.userId,req.body.PostId,req.body.Content); res.json({ok:true}); }catch(e){next(e);}
+    try { await Post.editPost(req.userId,req.body.PostId,req.body.Content,req.body.image,req.body.imageAlt); res.json({ok:true}); }catch(e){next(e);}
   });
   router.delete('/delete',async(req,res,next)=>{
     try { await Post.deletePost(req.userId,req.body.PostId); res.json({ok:true}); }catch(e){next(e);}

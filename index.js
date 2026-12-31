@@ -18,9 +18,17 @@ function createApp({ userModel, postModel, healthQuery = db.query } = {}) {
     }
     next();
   });
-  app.use(express.json({limit:'32kb'}));
   app.use(cookieParser());
   app.use(sessionMiddleware);
+  const normalBody = express.json({limit:'32kb'});
+  const photoBody = express.json({limit:'768kb'});
+  app.use((req,res,next)=>{
+    if ((req.method==='POST' && req.path==='/posts/addPost') || (req.method==='PUT' && req.path==='/posts/edit')) {
+      if (!req.userId) return res.status(401).json({message:'Please sign in first.'});
+      return photoBody(req,res,next);
+    }
+    return normalBody(req,res,next);
+  });
   app.use('/css',express.static(path.join(pages,'css')));
   app.use('/js',express.static(path.join(pages,'js')));
   app.use('/images',express.static(path.join(pages,'images')));

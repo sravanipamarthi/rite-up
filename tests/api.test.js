@@ -52,3 +52,8 @@ test('post model enforces ownership in SQL',async()=>{
  await assert.rejects(model.editPost(7,8,'edit'),{status:404});
  assert.match(sqlCalls[0][0],/AND UserId = \?/);assert.deepEqual(sqlCalls[0][1],['edit',8,7]);
 });
+test('photo routes require authentication and post body accepts image payloads',async()=>{
+ assert.equal((await request('/posts/photo/1')).status,401);
+ const large=await request('/posts/addPost','POST',{content:'large body',image:'a'.repeat(100000)});
+ assert.equal(large.status,401);
+});

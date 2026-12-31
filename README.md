@@ -51,3 +51,9 @@ If any credentials were present in a previously public commit, rotate them even 
 `npm test` runs unit and HTTP integration tests using mocked database operations. The UI was also smoke-tested locally with mocked data. A real TiDB connection and Vercel deployment must still be verified. The Likes table is preserved; the redesigned UI does not yet implement reactions.
 
 Future production hardening: distributed login and registration rate limits, email verification, password recovery, revocable sessions, moderation, and live integration tests.
+
+## Photo attachment upgrade
+
+Run the two non-destructive ALTER TABLE statements in `migrations/002-story-photos.sql` as the database administrator before deploying this version. The existing schema and stories are preserved.
+
+One optional image per story (JPEG, PNG or WebP from the browser) is resized and converted to JPEG in the browser. The server authenticates the request, validates, decodes and re-encodes the image at a maximum of 512 KiB, and stores it with an optional image description in TiDB. Images are served separately to signed-in readers; the feed response does not contain image bytes. Authors can replace/remove the image as part of editing or delete it by deleting the story. This lightweight approach avoids an extra storage account; migrate image storage to private object storage and add per-user storage quotas before running a large public community. Uploads share the existing TiDB usage limits.
