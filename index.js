@@ -1,77 +1,49 @@
-const express = require('express')
-const bodyParser = require('body-parser');
-const cors = require('cors');
-const path = require('path');
+require('dotenv').config();
+const express = require('express');
+const path = require('node:path');
 const cookieParser = require('cookie-parser');
-const userRoutes = require('./server/routes/user')
-const postRoutes = require('./server/routes/post')
-
-const app = express()
-const PORT = process.env.PORT || 3000
-
-app.use(cors());
-app.use(cookieParser());
-app.use(express.json());
-app.use(bodyParser.json());
-
-// serve static file
-app.use(express.static(path.join(__dirname, 'public')));
-
-//CORS middleware
-app.use(function(req, res, next) {
-    res.header("Access-Control-Allow-Origin","*");
-    res.header("Access-Control-Allow-Headers","Origin, X-Requested-With, Content-Type, Accept, Authorization");
-    res. header ("Access-Control-Allow-Methods","GET, POST, PUT, DELETE, OPTIONS");
+const createUserRouter = require('./server/routes/user');
+const createPostRouter = require('./server/routes/post');
+const db = require('./server/models/db_connect');
+const { sessionMiddleware } = require('./server/lib/security');
+function createApp({ userModel, postModel, healthQuery = db.query } = {}) {
+  const app = express();
+  app.disable('x-powered-by');
+  const pages = path.join(__dirname,'public');
+  app.use((req,res,next)=>{
+    res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"});
+    if (['POST','PUT','PATCH','DELETE'].includes(req.method)) {
+      if (req.get('Sec-Fetch-Site') === 'cross-site' || (req.get('Origin') && req.get('Origin') !== (process.env.APP_ORIGIN || ((process.env.VERCEL || req.secure ? 'https://' : 'http://') + req.get('host'))))) return res.status(403).json({message:'Cross-origin request blocked.'});
+      if (!req.is('application/json')) return res.status(415).json({message:'JSON required.'});
+    }
     next();
-});
-
-app.use('/users', userRoutes)
-app.use('/posts', postRoutes)
-
-app.get('/', (req, res) => {
-    const userIdCookie = req.cookies.userId;
-
-    if (userIdCookie) {
-        return res.redirect('/feed');
-    }
-    res.sendFile(path.join(__dirname, 'public', 'login.html'));
-});
-
-app.get('/login', (req, res) => {
-    const userIdCookie = req.cookies.userId;
-
-    if (userIdCookie) {
-        return res.redirect('/feed');
-    }
-    res.sendFile(path.join(__dirname, 'public', 'login.html'));
-});
-app.get('/register', (req, res) => {
-    const userIdCookie = req.cookies.userId;
-
-    if (userIdCookie) {
-        return res.redirect('/feed');
-    }
-    res.sendFile(path.join(__dirname, 'public', 'register.html'));
-});
-app.get('/feed', (req, res) => {
-    const userIdCookie = req.cookies.userId;
-
-    if (!userIdCookie) {
-        return res.redirect('/login');
-    }
-    res.sendFile(path.join(__dirname, 'public', 'feed.html'));
-});
-
-app.get('/logout', (req, res) => {
-    res.clearCookie('userId');
-    res.clearCookie('FirstName');
-    res.clearCookie('Username');
-    
-    res.redirect('/login');
-});
-// app.use for routes above
-app.get('*', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'home.html'));
-});
-
-app.listen (PORT, () => console.log(`Server started on PORT ${PORT}!!!`))
+  });
+  app.use(express.json({limit:'32kb'}));
+  app.use(cookieParser());
+  app.use(sessionMiddleware);
+  app.use('/css',express.static(path.join(pages,'css')));
+  app.use('/js',express.static(path.join(pages,'js')));
+  app.use('/images',express.static(path.join(pages,'images')));
+  app.use(['/users','/posts'],(req,res,next)=>{res.set('Cache-Control','no-store');next();});
+  app.use('/users',createUserRouter(userModel));
+  app.use('/posts',createPostRouter(postModel));
+  app.get('/health',async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    try { await healthQuery('SELECT 1'); res.json({status:'ok'}); }
+    catch { res.status(503).json({status:'database unavailable'}); }
+  });
+  app.get(['/','/login','/login.html'],(req,res)=>req.userId?res.redirect('/feed'):res.sendFile(path.join(pages,'login.html')));
+  app.get(['/register','/register.html'],(req,res)=>req.userId?res.redirect('/feed'):res.sendFile(path.join(pages,'register.html')));
+  app.get(['/feed','/feed.html'],(req,res)=>{res.set('Cache-Control','no-store'); return req.userId?res.sendFile(path.join(pages,'feed.html')):res.redirect('/login');});
+  app.use((req,res)=>res.status(404).sendFile(path.join(pages,'home.html')));
+  app.use((err,req,res,next)=>{
+    const status=Number.isInteger(err.status)&&err.status>=400&&err.status<500?err.status:500;
+    if(status===500) console.error('Request failed:',err.code||err.name);
+    res.status(status).json({message:status===500?'Service unavailable. Please try again.':err.type==='entity.parse.failed'?'Invalid JSON request.':err.message});
+  });
+  return app;
+}
+const app = createApp();
+module.exports = app;
+module.exports.createApp = createApp;
+if (require.main === module) app.listen(process.env.PORT || 3000,()=>console.log('Rite-Up server ready'));

@@ -1,35 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="./css/common.css">
-    <link rel="stylesheet" href="./css/login.css">
-    <title>Login</title>
-</head>
-
-<body>
-    <main>
-        <nav>
-            <a href="/feed">Home</a>
-            <a href="#">Login</a>
-            <a href="/register">Register</a>
-        </nav><br><br>
-        <form action="" id="loginForm">
-            Username or Email <input type="text" name="username" id="Username" placeholder="Username or Email">
-            <br><br><br>
-            Password: <input type="password" name="password" id="Password" placeholder="Password">
-            <br><br><br>
-            <input type="submit" value="Sign in">
-            <p id="info" style="display: none;">Login successful! Redirecting to feed.</p>
-        </form>
-    </main>
-    <footer>
-        <p>&copy; Sravani Pamarthi | <span id="currentYear"></span></p>
-    </footer>
-    <script src="./js/login.js"></script>
-    <script src="./js/common.js"></script>
-</body>
-
-</html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Rite-Up</title><link rel="stylesheet" href="/css/common.css"></head>
+<body class="auth-page">
+<header class="auth-header"><a class="brand" href="/">rite<span>up.</span></a><a class="subtle-link" href="/register">Create an account</a></header>
+<main class="auth-layout">
+<section class="editorial"><span class="eyebrow">A space for your words</span><h1>Every thought<br>deserves a <em>page.</em></h1><p>A quieter corner of the internet for stories, reflections and the little things worth sharing.</p><div class="paper-card"><span class="paper-date">WRITING PROMPT</span><p>What is something small that made your day a little brighter?</p><span class="paper-signature">— The Rite-Up community</span></div></section>
+<section class="auth-card"><div class="small-mark">R.</div><h2>Welcome back.</h2><p class="muted">Pick up where your story left off.</p>
+<form id="loginForm"><label for="Username">Username or email</label><input id="Username" autocomplete="username" required placeholder="your username or email" maxlength="255"><label for="Password">Password</label><input type="password" id="Password" autocomplete="current-password" required placeholder="Enter your password" maxlength="128"><button class="primary" type="submit">Sign in <span>→</span></button><p id="info" class="form-message" role="status" aria-live="polite"></p></form><p class="auth-switch">New here? <a href="/register">Join Rite-Up</a></p></section>
+</main><footer>Rite-Up · A place to put your thoughts into words.</footer><script src="/js/common.js"></script><script src="/js/login.js"></script></body></html>

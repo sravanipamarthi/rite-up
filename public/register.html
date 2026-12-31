@@ -1,41 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="./css/common.css">
-    <link rel="stylesheet" href="./css/register.css">
-    <title>Register</title>
-</head>
-
-<body>
-    <main>
-        <nav>
-            <a href="/feed">Home</a>
-            <a href="/login">Login</a>
-            <a href="#">Register</a>
-        </nav><br><br>
-        <form id="regForm" action="">
-            First Name: <input type="text" name="FirstName" id="FirstName" placeholder="First Name">
-            <br><br><br>
-            Last Name: <input type="text" name="LastName" id="LastName" placeholder="Last Name">
-            <br><br><br>
-            Username: <input type="text" name="Username" id="Username" placeholder="username">
-            <br><br><br>
-            Email id: <input type="email" name="Email" id="Email" placeholder="Email id">
-            <br><br><br>
-            Password: <input type="password" name="Password" id="Password" placeholder="Password">
-            <br><br><br>
-            <input type="submit" value="Sign up">
-
-        </form>
-    </main>
-    <footer>
-        <p>&copy; Sravani Pamarthi | <span id="currentYear"></span></p>
-    </footer>
-    <script src="./js/register.js"></script>
-    <script src="./js/common.js"></script>
-</body>
-
-</html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Join · Rite-Up</title><link rel="stylesheet" href="/css/common.css"></head>
+<body class="auth-page"><header class="auth-header"><a class="brand" href="/">rite<span>up.</span></a><a class="subtle-link" href="/login">Sign in ↗</a></header>
+<main class="auth-layout"><section class="editorial"><span class="eyebrow">Make room for your voice</span><h1>Start a new<br><em>chapter.</em></h1><p>Share the words you've been holding onto. Find people who love thoughtful conversations as much as you do.</p><div class="paper-card"><span class="paper-date">A LITTLE REMINDER</span><p>You don't have to write perfectly. Just write honestly.</p><span class="paper-signature">— Rite-Up</span></div></section>
+<section class="auth-card"><div class="small-mark">R.</div><h2>Make yourself at home.</h2><p class="muted">Create your writing space.</p><form id="regForm"><div class="form-grid"><div><label for="FirstName">First name</label><input id="FirstName" autocomplete="given-name" required maxlength="100"></div><div><label for="LastName">Last name</label><input id="LastName" autocomplete="family-name" required maxlength="100"></div></div><label for="Username">Username</label><input id="Username" autocomplete="username" required pattern="[A-Za-z0-9_]{3,30}" maxlength="30" placeholder="3–30 letters, digits or underscores"><label for="Email">Email</label><input type="email" id="Email" autocomplete="email" required maxlength="255"><label for="Password">Password</label><input type="password" id="Password" autocomplete="new-password" minlength="12" maxlength="128" required placeholder="At least 12 characters"><button class="primary" type="submit">Create my account <span>→</span></button><p id="info" class="form-message" role="status" aria-live="polite"></p></form><p class="auth-switch">Already part of the community? <a href="/login">Sign in</a></p></section></main><footer>Rite-Up · A place to put your thoughts into words.</footer><script src="/js/common.js"></script><script src="/js/register.js"></script></body></html>

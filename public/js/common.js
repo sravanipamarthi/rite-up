@@ -1,19 +1,11 @@
-const userId = getCookieValue('userId');
-document.getElementById('currentYear').innerText = new Date().getFullYear();
-
-if (userId) {
-    const FirstName = getCookieValue('FirstName');
-
-    // User is logged in
-    document.getElementById('logout').style.display = 'block';
-    document.getElementById('name').style.display = 'block';
-    document.getElementById('name').innerText = "Hi " + FirstName;
-    document.getElementById('login').style.display = 'none';
-    document.getElementById('register').style.display = 'none';
+'use strict';
+async function api(url, method = 'GET', body) {
+  const options = { method, credentials:'same-origin', headers: { Accept:'application/json' } };
+  if (method !== 'GET') { options.headers['Content-Type']='application/json'; options.body=JSON.stringify(body || {}); }
+  const response = await fetch(url,options);
+  let data;
+  try { data=await response.json(); } catch { throw new Error('The service returned an unexpected response.'); }
+  if (!response.ok) throw Object.assign(new Error(data.message||'Please try again.'),{status:response.status});
+  return data;
 }
-
-function getCookieValue(name) {
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    if (parts.length === 2) return parts.pop().split(';').shift();
-}
+function showMessage(element,message,error=false) { element.textContent=message; element.classList.toggle('error',error); }

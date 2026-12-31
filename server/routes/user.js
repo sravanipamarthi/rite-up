@@ -1,54 +1,21 @@
-const express = require("express")
-const User = require("../models/user")
-const router = express.Router()
-
-router
-
-.get('/getAllUsers', async (req, res) => {
-  try {
-    const users = await User.getUsers();
-    res.send(users)
-  } catch(err) {
-    res.status(401).send({message: err.message})
-  }
-})
-
-// login post
-.post('/login', async (req, res) => {
-  try {
-    const user = await User.login(req.body)
-    res.send({...user, Password: undefined})
-  } catch(err) {
-    res.status(401).send({message: err.message})
-  }
-})
-
-// register route
-.post('/register', async (req, res) => {
-  try {
-    const user = await User.register(req.body)
-    res.send({...user, Password: undefined})
-  } catch(err) {
-    res.status(401).send({message: err.message})
-  }
-})
-
-.put('/edit', async (req, res) => {
-  try {
-    let user = await User.editUser(req.body)
-    res.send({...user, Password: undefined})
-  } catch(err) {
-    res.status(401).send({message: err.message})
-  }
-})
-
-.delete('/delete', async (req, res) => {
-  try {
-    await User.deleteUser(req.body)
-    res.send({success: "User deleted successfully"})
-  } catch(err) {
-    res.status(401).send({message: err.message})
-  }
-})
-
-module.exports = router;
+const express = require('express');
+const defaultUser = require('../models/user');
+const { issueSession, cookieOptions, requireUser, COOKIE, SESSION_TTL, getSecret } = require('../lib/security');
+module.exports = function createUserRouter(User = defaultUser) {
+  const router = express.Router();
+  router.post('/login', async (req,res,next) => {
+    try {
+      getSecret();
+      const user = await User.login(req.body);
+      res.cookie(COOKIE,issueSession(user.UserId),{...cookieOptions(),maxAge:SESSION_TTL*1000}).json(user);
+    } catch(e){next(e);}
+  });
+  router.post('/register', async (req,res,next) => {
+    try { getSecret(); const user = await User.register(req.body); res.status(201).json(user); } catch(e){next(e);}
+  });
+  router.get('/me',requireUser,async(req,res,next)=>{
+    try { const user = await User.getById(req.userId); if(!user) return res.status(401).json({message:'Please sign in.'}); res.json(user); } catch(e){next(e);}
+  });
+  router.post('/logout',(req,res)=>res.clearCookie(COOKIE,cookieOptions()).json({ok:true}));
+  return router;
+};

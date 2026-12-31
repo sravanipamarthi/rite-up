@@ -1,97 +1,33 @@
-// modules/user.js
-const con = require("./db_connect");
-
-async function createTable() {
-  let sql = `
-  CREATE TABLE IF NOT EXISTS User (
-    UserId INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    FirstName VARCHAR(100) NOT NULL,
-    LastName VARCHAR(100) NOT NULL,
-    Username VARCHAR(100) NOT NULL UNIQUE,
-    Email VARCHAR(255) NOT NULL UNIQUE,
-    Password VARCHAR(255) NOT NULL,
-    CreatedAt DATETIME default(NOW())
-  );
-    `
-
-      await con.query(sql)
+const db = require('./db_connect');
+const { hashPassword, verifyPassword, error, validateRegistration } = require('../lib/security');
+const publicFields = 'UserId, FirstName, LastName, Username';
+function createModel(query = db.query) {
+  async function getById(id) {
+    const rows = await query('SELECT ' + publicFields + ' FROM User WHERE UserId = ?', [id]);
+    return rows[0] || null;
+  }
+  async function login(data = {}) {
+    if (typeof data.username !== 'string' || typeof data.password !== 'string' || data.username.length > 255 || data.password.length > 128) throw error(401, 'Invalid username or password.');
+    const login = data.username.trim();
+    const rows = await query('SELECT ' + publicFields + ', Password FROM User WHERE Username = ? OR Email = ? LIMIT 1', [login, login]);
+    const user = rows[0];
+    // Perform password derivation even if the user is not found.
+    const dummy = 'scrypt$' + '0'.repeat(32) + '$' + '0'.repeat(128);
+    if (!await verifyPassword(data.password, user?.Password || dummy) || !user) throw error(401, 'Invalid username or password.');
+    const { Password, ...safeUser } = user;
+    return safeUser;
+  }
+  async function register(data) {
+    const user = validateRegistration(data);
+    const hash = await hashPassword(user.password);
+    try {
+      const result = await query('INSERT INTO User (FirstName, LastName, Username, Email, Password) VALUES (?, ?, ?, ?, ?)', [user.first,user.last,user.username,user.email,hash]);
+      return getById(result.insertId);
+    } catch (e) {
+      if (e.code === 'ER_DUP_ENTRY') throw error(409, 'Username or email already exists.');
+      throw e;
+    }
+  }
+  return { getById, login, register };
 }
-
-createTable()
-
-// CRUD
-// Read - Login User 
-
-// Testing out login function
-// let newUser = {
-//   username: "cathy123",
-//   password: "icecream"
-// }
-
-// login(newUser);
-
-async function login(user) {
-  let userResult = await getUser(user.username)
-  if(!userResult[0]) throw Error("Username not found!!")
-  if(userResult[0].Password != user.password) throw Error("Password Incorrect!!")
-
-  return userResult[0]
-}
-
-// Register (Create) New User
-async function register(user) {
-  let userResult = await getUser(user.username)
-  let userEmailResult = await getUser(user.email)
-  if(userResult.length > 0 || userEmailResult.length > 0) throw Error("Username/Email already exists!!")
-
-  let sql = `
-    INSERT INTO USER(FirstName, LastName, Username, Email, Password) 
-    VALUES("${user.firstname}", "${user.lastname}", "${user.username}", "${user.email}", "${user.password}");
-  `
-
-  await con.query(sql)
-  const newUser = await getUser(user.username)
-  return newUser[0]
-}
-
-// Update - CRUD
-async function editUser(user) {
-  let updatedUser = await getUser(user.username)
-  if(updatedUser.length == 0) throw Error("Username not available!")
-
-  let sql = `UPDATE user
-    SET Username = "${user.username}"
-    WHERE UserId = ${user.UserId}
-  `
-  await con.query(sql)
-  updatedUser = await getUser(user.username)
-  return updatedUser[0]
-}
-
-// Delete User 
-async function deleteUser(user) {
-  let sql = `DELETE FROM user
-    WHERE UserId = ${user.UserId}
-  `
-  await con.query(sql)
-}
-
-async function getUsers() {
-  let sql = `
-    SELECT * FROM user;
-  `
-  return await con.query(sql)
-}
-
-// Useful functions
-async function getUser(username) {
-  let sql = `
-    SELECT * FROM user
-    WHERE Username = "${username}" OR Email = "${username}" 
-  `
-  return await con.query(sql)
-}
-
-module.exports = {login, register, editUser, deleteUser, getUsers}
-
-  
+module.exports = { ...createModel(), createModel };

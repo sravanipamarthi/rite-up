@@ -1,53 +1,53 @@
-# Rite up
+# Rite-Up
 
-Introducing Rite-Up, a unique social media platform where you can share your stories through written posts. Connect and engage with others creatively!
+A writing-centered social platform for sharing stories and reflections. Built with Node.js, Express, HTML, CSS, JavaScript, and a MySQL-compatible database.
 
-## ER Diagram
+## Features
 
-![Rite-up ERD](./public/images/ERD.png)
+- Registration, login, logout, and signed HttpOnly session cookies
+- A responsive community feed: publish, search, paginate, edit and delete your own posts
+- Server-side password hashing, parameterized database queries, ownership checks, safe text rendering, input validation and security headers
+- A database health endpoint at `/health`
 
+## Local development
 
----
-# Getting Started
+1. Install Node.js 20 or later.
+2. Run `npm ci`.
+3. Copy `.env.example` to `.env`; fill in your private database settings and generate a private session secret with `openssl rand -hex 32`.
+4. On a new database, execute `db_ddl.sql` using a database administrator. If the existing `riteup` database already has User, Post and Likes, do not recreate or delete it.
+5. Run `npm test` and `npm start`; open http://localhost:3000.
+6. Verify http://localhost:3000/health returns `{"status":"ok"}`.
 
-## Prerequisites
+Never commit your .env file, connection string, password or session secret. For a remote database set MYSQL_SSL=true. TLS certificate verification is enabled.
 
-Ensure you have the following installed on your machine: 
-* [NodeJS](https://nodejs.org/)
-* [Git](https://git-scm.com/)
-* [MySQL](https://www.mysql.com/) 
-## Setup
+## Deploy to Vercel + TiDB Cloud
 
-1. Clone the repository to your local machine using:
-    ```bash
-    git clone https://github.com/sravanipamarthi/rite-up
-    ```
+Use the existing free MySQL-compatible TiDB Starter instance and the existing Vercel project. No upgrade is required for this initial setup.
 
-2. Create a [.env](./.env) file with following values
-    ```SQL
-    MYSQL_HOST="<YOUR_MYSQL_HOST>"
-    MYSQL_USERNAME="<YOUR_MYSQL_Username>"
-    MYSQL_PSWD="<YOUR_MYSQL_Password>"
-    MYSQL_DB="<YOUR_MYSQL_Database>"
-    MYSQL_PORT="<YOUR_MYSQL_PORT>"
-    ```
+1. Back up the existing database if it contains data. Confirm the three tables with `SHOW TABLES FROM riteup;`.
+2. In TiDB, create a separate database application account with only SELECT, INSERT, UPDATE and DELETE grants on riteup.*. Use a strong unique password; keep the root account for administration. Copy the application user's full prefixed connection username from the TiDB Connect dialog. Do not use the root credentials in the application.
+3. In the Vercel project, open Settings → Environment Variables. Add the following for Preview and Production (use private values, preferably separately generated secrets for each environment):
 
-3. run `npm i` to install the required dependencies
-    ```bash
-    npm i
-    ```
+| Name | Value |
+| --- | --- |
+| MYSQL_HOST | Host from TiDB Connect |
+| MYSQL_PORT | 4000 |
+| MYSQL_DB | riteup |
+| MYSQL_USERNAME | Full application connection username |
+| MYSQL_PSWD | Application database password |
+| MYSQL_SSL | true |
+| SESSION_SECRET | Random private secret, at least 32 characters |
+| APP_ORIGIN | Optional; omit for initial preview |
 
-4. Start the application by running:
-    ```bash
-    npm run dev
-    ```
+4. Replace the old source on a new Git branch, leaving the existing main branch intact while testing. Include the updated package-lock.json. Do not upload node_modules, .env or credential files. The Express entry point is index.js and exports the application.
+5. Deploy the branch as a Vercel preview with the repository root as the root directory. Check /health. If it returns 503, check database configuration, TLS and TiDB network access. Your laptop's allowed IP is not necessarily the Vercel function's IP. Do not disable certificate verification or expose the administrative account to work around networking issues.
+6. On preview, register a new account, log in, publish a test story, search, edit it, delete it, sign out, and verify another user cannot modify your posts. Test mobile layout. Use disposable demo data.
+7. After confirming the preview, merge the branch and test the production URL again.
 
-5. Open [localhost:3000](http://localhost:3000/) in your browser to use the application.
+If any credentials were present in a previously public commit, rotate them even after removing them from the current files. The original project used plaintext passwords; existing legacy accounts cannot authenticate against the new password hashing scheme. Do not retain or migrate plaintext passwords without a secure reset plan.
 
+## Automated checks
 
-\
-**Note:** Make sure to replace the placeholder values in the `.env` file with your actual MySQL database credentials.
+`npm test` runs unit and HTTP integration tests using mocked database operations. The UI was also smoke-tested locally with mocked data. A real TiDB connection and Vercel deployment must still be verified. The Likes table is preserved; the redesigned UI does not yet implement reactions.
 
----
-### Copyright
-© Sravani Pamarthi | All Rights Reserved
+Future production hardening: distributed login and registration rate limits, email verification, password recovery, revocable sessions, moderation, and live integration tests.
