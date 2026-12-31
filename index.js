@@ -30,7 +30,7 @@ function createApp({ userModel, postModel, healthQuery = db.query } = {}) {
   app.get('/health',async(req,res)=>{
     res.set('Cache-Control','no-store');
     try { await healthQuery('SELECT 1'); res.json({status:'ok'}); }
-    catch { res.status(503).json({status:'database unavailable'}); }
+    catch (err) { console.error('Database connection:', err.code || err.name, err.errno || ''); res.status(503).json({status:'database unavailable'}); }
   });
   app.get(['/','/login','/login.html'],(req,res)=>req.userId?res.redirect('/feed'):res.sendFile(path.join(pages,'login.html')));
   app.get(['/register','/register.html'],(req,res)=>req.userId?res.redirect('/feed'):res.sendFile(path.join(pages,'register.html')));
